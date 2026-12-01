@@ -12,6 +12,13 @@ public class AdminBootstrap {
       UsuarioService s,
       @Value("${eventpass.bootstrap.email}") String email,
       @Value("${eventpass.bootstrap.password}") String password) {
-    return args -> s.bootstrap(email, password);
+    return args -> {
+      try {
+        s.bootstrap(email, password);
+      } catch (org.springframework.dao.DataIntegrityViolationException duplicate) {
+        // Otra réplica puede haber creado la cuenta durante el primer INSERT.
+        s.bootstrap(email, password);
+      }
+    };
   }
 }

@@ -18,6 +18,9 @@ public class CompraPendiente {
 
   private boolean enviada;
   private int intentos;
+
+  @Column(length = 36)
+  private String despacho;
   private Instant siguienteIntento = Instant.now();
 
   @Column(length = 300)

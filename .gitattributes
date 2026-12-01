@@ -10,3 +10,7 @@
 *.cmd text eol=crlf
 *.jpg binary
 *.png binary
+
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf

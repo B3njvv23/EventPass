@@ -31,21 +31,17 @@ public class TicketService {
   }
 
   public List<Respuesta> generar(Generacion r) {
-    Lote l = lotes.locked(r.ordenId()).orElse(null);
-    if (l != null) {
-      if (!l.getUsuarioId().equals(r.usuarioId())
-          || !l.getEventoId().equals(r.eventoId())
-          || l.getCantidad() != r.cantidad())
-        throw ApiException.conflict("Datos incompatibles con el lote existente");
+    lotes.asegurarLote(r.ordenId(), r.usuarioId(), r.eventoId(), r.cantidad());
+    Lote l = lotes.locked(r.ordenId()).orElseThrow(ApiException::missing);
+    if (!l.getUsuarioId().equals(r.usuarioId())
+        || !l.getEventoId().equals(r.eventoId())
+        || l.getCantidad() != r.cantidad())
+      throw ApiException.conflict("Datos incompatibles con el lote existente");
+    if (!l.getTickets().isEmpty()) {
       if (l.getTickets().stream().anyMatch(t -> t.getEstado() == Ticket.Estado.CANCELADO))
         throw ApiException.conflict("Lote cancelado");
       return l.getTickets().stream().map(Respuesta::of).toList();
     }
-    l = new Lote();
-    l.setOrdenId(r.ordenId());
-    l.setUsuarioId(r.usuarioId());
-    l.setEventoId(r.eventoId());
-    l.setCantidad(r.cantidad());
     for (int i = 0; i < r.cantidad(); i++) {
       Ticket t = new Ticket();
       t.setCodigo(UUID.randomUUID().toString());
@@ -57,9 +53,9 @@ public class TicketService {
   }
 
   public Respuesta actualizar(long id, Actualizacion r) {
-    Ticket initial = repo.findById(id).orElseThrow(ApiException::missing);
-    lotes.locked(initial.getLote().getOrdenId()).orElseThrow(ApiException::missing);
-    Ticket t = repo.locked(initial.getCodigo()).orElseThrow(ApiException::missing);
+    long orden = repo.ordenPorTicket(id).orElseThrow(ApiException::missing);
+    lotes.locked(orden).orElseThrow(ApiException::missing);
+    Ticket t = repo.lockedById(id).orElseThrow(ApiException::missing);
     if (t.getEstado() != Ticket.Estado.EMITIDO)
       throw ApiException.conflict("Solo se puede editar un ticket emitido");
     t.setTitular(r.titular().trim());
@@ -67,16 +63,16 @@ public class TicketService {
   }
 
   public void eliminar(long id) {
-    Ticket initial = repo.findById(id).orElseThrow(ApiException::missing);
-    lotes.locked(initial.getLote().getOrdenId()).orElseThrow(ApiException::missing);
-    Ticket t = repo.locked(initial.getCodigo()).orElseThrow(ApiException::missing);
+    long orden = repo.ordenPorTicket(id).orElseThrow(ApiException::missing);
+    lotes.locked(orden).orElseThrow(ApiException::missing);
+    Ticket t = repo.lockedById(id).orElseThrow(ApiException::missing);
     if (t.getEstado() == Ticket.Estado.USADO) throw ApiException.conflict("Ticket utilizado");
     t.setEstado(Ticket.Estado.CANCELADO);
   }
 
   public Respuesta validar(Validacion r, long staff) {
-    Ticket initial = repo.findByCodigo(r.codigo()).orElseThrow(ApiException::missing);
-    lotes.locked(initial.getLote().getOrdenId()).orElseThrow(ApiException::missing);
+    long orden = repo.ordenPorCodigo(r.codigo()).orElseThrow(ApiException::missing);
+    lotes.locked(orden).orElseThrow(ApiException::missing);
     Ticket t = repo.locked(r.codigo()).orElseThrow(ApiException::missing);
     if (!t.getLote().getEventoId().equals(r.eventoId()))
       throw ApiException.conflict("El ticket pertenece a otro evento");

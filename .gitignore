@@ -29,3 +29,10 @@ replay_pid*
 .github/modernize/
 Thumbs.db
 .DS_Store
+
+# Claves locales de Docker Compose y Swarm
+/.secrets/
+
+# Material audiovisual del parcial anterior
+/EventPass.mp4
+/EventPass.pptx

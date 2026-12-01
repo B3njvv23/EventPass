@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const { API_URL, ADMIN_EMAIL, ADMIN_PASSWORD, REVISION } = process.env;
+assert(API_URL && ADMIN_EMAIL && ADMIN_PASSWORD, 'Configura API_URL, ADMIN_EMAIL y ADMIN_PASSWORD');
+const base = new URL(API_URL);
+assert(base.protocol === 'https:' || base.hostname === 'localhost' || base.hostname === '127.0.0.1',
+  'Usa HTTPS para el endpoint público');
+
+async function request(path, { method = 'GET', token, body, expected = [200] } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(new URL(path, base), {
+    method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000)
+  });
+  assert(expected.includes(response.status), method + ' ' + path + ' devolvió ' + response.status);
+  if (!response.headers.get('content-type')?.includes('json')) return null;
+  return response.json();
+}
+
+const start = Date.now();
+const id = randomUUID();
+let ready = false;
+for (let attempt = 0; attempt < 60; attempt++) {
+  try {
+    await request('/healthz');
+    await request('/api/eventos', { expected: [401, 403] });
+    ready = true;
+    break;
+  } catch {
+    await sleep(5000);
+  }
+}
+assert(ready, 'El gateway o la API de eventos no respondió a tiempo');
+await request('/internal/ordenes/1/procesar', { method: 'POST', expected: [404] });
+await request('/actuator/health', { expected: [404] });
+await request('/api/ordenes', { expected: [401, 403] });
+const login = async (email, password) =>
+  (await request('/api/auth/login', { method: 'POST', body: { email, password } })).accessToken;
+const staff = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
+const event = await request('/api/eventos', {
+  method: 'POST', token: staff, expected: [201],
+  body: { nombre: 'Prueba CI ' + id, lugar: 'EventPass Lab', capacidad: 2, precio: 1000,
+    fecha: new Date(Date.now() + 86400000 * 14).toISOString() }
+});
+const email = 'ci-' + id + '@example.com';
+const password = randomBytes(24).toString('hex');
+const user = await request('/api/auth/registro', {
+  method: 'POST', expected: [201], body: { nombre: 'Comprador CI', email, password }
+});
+const token = await login(email, password);
+const profile = await request('/api/usuarios/me', { token });
+assert.equal(profile.id, user.id);
+const order = await request('/api/ordenes', {
+  method: 'POST', token, expected: [201, 202],
+  body: { eventoId: event.id, cantidad: 1, claveSolicitud: id }
+});
+let observed;
+for (let attempt = 0; attempt < 90; attempt++) {
+  observed = await request('/api/ordenes/' + order.id, { token });
+  if (observed.estado === 'CONFIRMADA') break;
+  assert.equal(observed.estado, 'PENDIENTE');
+  await sleep(3000);
+}
+assert.equal(observed.estado, 'CONFIRMADA', 'La compra asíncrona no se confirmó');
+const tickets = await request('/api/tickets', { token });
+const matching = tickets.content.filter(t => t.ordenId === order.id);
+assert.equal(matching.length, 1);
+assert.equal(matching[0].eventoId, event.id);
+assert.equal(matching[0].usuarioId, user.id);
+const disponibilidad = await request('/api/eventos/' + event.id + '/disponibilidad', { token });
+assert.equal(disponibilidad.disponibles, 1);
+const validation = { codigo: matching[0].codigo, eventoId: event.id };
+await request('/api/tickets/validaciones', { method: 'POST', token, body: validation, expected: [403] });
+const entry = await request('/api/tickets/validaciones', {
+  method: 'POST', token: staff, body: validation
+});
+assert.equal(entry.id, matching[0].id);
+assert.equal(entry.estado, 'USADO');
+await request('/api/tickets/validaciones', { method: 'POST', token: staff, body: validation, expected: [409] });
+const evidence = { revision: REVISION, api: base.origin, inicio: new Date(start).toISOString(),
+  fin: new Date().toISOString(), evento: event.id, orden: order.id, estado: observed.estado,
+  ticket: matching[0].id, estadoTicket: entry.estado, aforoDisponible: disponibilidad.disponibles,
+  accesoInternoPublico: 404, segundoIngreso: 409 };
+const json = JSON.stringify(evidence, null, 2) + '\n';
+if (process.env.EVIDENCE_FILE) await writeFile(process.env.EVIDENCE_FILE, json);
+process.stdout.write(json);

@@ -12,6 +12,7 @@ public class Access {
   private final String key;
 
   public Access(@Value("${eventpass.internal-key}") String key) {
+    if (key.isBlank()) throw new IllegalArgumentException("INTERNAL_KEY requerida");
     this.key = key;
   }
 

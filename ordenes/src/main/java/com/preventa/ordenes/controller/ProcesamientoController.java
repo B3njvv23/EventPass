@@ -21,6 +21,6 @@ public class ProcesamientoController {
   @PostMapping("/{id}/procesar")
   public Respuesta procesar(@PathVariable long id, @RequestHeader("X-Internal-Key") String key) {
     access.internal(key);
-    return s.procesar(id);
+    return s.procesarEntrega(id);
   }
 }

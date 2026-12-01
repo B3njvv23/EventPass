@@ -41,32 +41,31 @@ public class CompraDispatcher {
     if (mode.equals("manual")) return;
     for (CompraPendiente job :
         jobs.findTop20ByEnviadaFalseAndSiguienteIntentoBeforeOrderByOrdenIdAsc(Instant.now())) {
+      long id = job.getOrdenId();
+      String token = java.util.UUID.randomUUID().toString();
+      Instant ahora = Instant.now();
+      if (jobs.reclamar(id, token, ahora, ahora.plusSeconds(90)) == 0) continue;
       try {
-        if (ordenes.get(job.getOrdenId()).estado() != Orden.Estado.PENDIENTE) {
-          job.setEnviada(true);
-        } else if (mode.equals("local")) {
-          ordenes.procesar(job.getOrdenId());
-          job.setEnviada(true);
-        } else {
+        if (mode.equals("local")) {
+          ordenes.procesarEntrega(id);
+        } else if (ordenes.get(id).estado() == Orden.Estado.PENDIENTE) {
           SendMessageRequest.Builder request =
               SendMessageRequest.builder()
                   .queueUrl(url)
                   .messageBody(Long.toString(job.getOrdenId()));
           if (url.endsWith(".fifo"))
             request
-                .messageGroupId("compras")
+                .messageGroupId(Long.toString(id))
                 .messageDeduplicationId(Long.toString(job.getOrdenId()));
           sqs.getObject().sendMessage(request.build());
-          job.setEnviada(true);
         }
-        job.setUltimoError(null);
+        jobs.confirmar(id, token);
       } catch (Exception ex) {
-        job.setIntentos(job.getIntentos() + 1);
-        job.setUltimoError(ex.getClass().getSimpleName());
-        job.setSiguienteIntento(Instant.now().plusSeconds(Math.min(300, 5L * job.getIntentos())));
-        log.warn("Compra {} pendiente; intento {}", job.getOrdenId(), job.getIntentos());
+        long intento = (long) job.getIntentos() + 1;
+        Instant siguiente = Instant.now().plusSeconds(Math.min(300, 5L * intento));
+        jobs.reintentar(id, token, siguiente, ex.getClass().getSimpleName());
+        log.warn("Compra {} pendiente; intento {}", id, intento);
       }
-      jobs.save(job);
     }
   }
 }
