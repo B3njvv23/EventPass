@@ -16,7 +16,7 @@ public class EndToEnd {
   static final String PASSWORD = UUID.randomUUID().toString();
   static final int[] PORTS = {28081,28082,28083,28084};
   static final String[] SERVICES = {"usuarios","eventos","ordenes","tickets"};
-  static final StringBuilder REPORT = new StringBuilder("# Verificacion HTTP aislada de Parcial 3\n\nFecha UTC: "+Instant.now()+"\n\nCuatro JAR Java reales, cuatro bases H2 en memoria, procesamiento asincrono local. No ejecuta Docker, Swarm, SQS ni AWS. No modifica bases MySQL.\n\n| Caso | Resultado |\n|---|---|\n");
+  static final StringBuilder REPORT = new StringBuilder("# Verificacion HTTP de EventPass\n\nFecha UTC: "+Instant.now()+"\n\nCuatro JAR Java reales, cuatro bases H2 en memoria y procesamiento asincrono local.\n\n| Caso | Resultado |\n|---|---|\n");
   static int checks;
   static Path root, work;
   record Response(int status,String body) {}
@@ -65,6 +65,16 @@ public class EndToEnd {
       expect("Comprador no administra usuarios",403,0,"GET","/api/usuarios",buyer,null);
       expect("Comprador no crea eventos",403,1,"POST","/api/eventos",buyer,eventBody("Privado",3));
       expect("Datos invalidos",400,1,"POST","/api/eventos",staff,"{\"nombre\":\"\",\"capacidad\":0}");
+      var crudEvent = expect("CRUD: crear un evento sin reservas", 201, 1, "POST", "/api/eventos", staff, eventBody("Evento CRUD", 2));
+      String crudPath = "/api/eventos/" + number(crudEvent.body, "id");
+      var crudRead = expect("CRUD: leer evento creado", 200, 1, "GET", crudPath, buyer, null);
+      ok("CRUD: la lectura conserva el nombre", field(crudRead.body, "nombre").equals("Evento CRUD"));
+      expect("CRUD: actualizar el evento", 200, 1, "PUT", crudPath, staff, eventBody("Evento CRUD editado", 4));
+      var crudReloaded = expect("CRUD: leer evento actualizado", 200, 1, "GET", crudPath, buyer, null);
+      ok("CRUD: el nombre y el aforo actualizado se persisten",
+          field(crudReloaded.body, "nombre").equals("Evento CRUD editado") && number(crudReloaded.body, "capacidad") == 4);
+      expect("CRUD: eliminar evento sin reservas", 204, 1, "DELETE", crudPath, staff, null);
+      expect("CRUD: consultar el evento eliminado", 404, 1, "GET", crudPath, buyer, null);
       var event=expect("Crear evento",201,1,"POST","/api/eventos",staff,eventBody("Compra E2E",3));long eventId=number(event.body,"id");
       expect("Actualizar evento",200,1,"PUT","/api/eventos/"+eventId,staff,eventBody("Compra E2E actualizada",3));
       var orderBody="{\"eventoId\":"+eventId+",\"cantidad\":2,\"claveSolicitud\":\"e2e-principal\"}";

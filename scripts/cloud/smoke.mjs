@@ -41,10 +41,31 @@ await request('/api/ordenes', { expected: [401, 403] });
 const login = async (email, password) =>
   (await request('/api/auth/login', { method: 'POST', body: { email, password } })).accessToken;
 const staff = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
+const staffProfile = await request('/api/usuarios/me', { token: staff });
+assert.equal(staffProfile.rol, 'STAFF');
+const fecha = new Date(Date.now() + 86400000 * 14).toISOString();
+const eventData = { nombre: 'Prueba CI ' + id, lugar: 'EventPass Lab', capacidad: 2, precio: 1000, fecha };
+await request('/api/eventos', {
+  method: 'POST', token: staff, expected: [400], body: { ...eventData, capacidad: 0 }
+});
+const crud = await request('/api/eventos', {
+  method: 'POST', token: staff, expected: [201], body: { ...eventData, nombre: 'CRUD ' + id }
+});
+const crudPath = '/api/eventos/' + crud.id;
+const created = await request(crudPath, { token: staff });
+assert.equal(created.nombre, crud.nombre);
+const updated = await request(crudPath, {
+  method: 'PUT', token: staff, body: { ...eventData, nombre: 'CRUD editado ' + id, capacidad: 4 }
+});
+const reloaded = await request(crudPath, { token: staff });
+assert.equal(reloaded.nombre, updated.nombre);
+assert.equal(reloaded.capacidad, 4);
+await request(crudPath, { method: 'DELETE', token: staff, expected: [204] });
+await request(crudPath, { token: staff, expected: [404] });
+
 const event = await request('/api/eventos', {
   method: 'POST', token: staff, expected: [201],
-  body: { nombre: 'Prueba CI ' + id, lugar: 'EventPass Lab', capacidad: 2, precio: 1000,
-    fecha: new Date(Date.now() + 86400000 * 14).toISOString() }
+  body: eventData
 });
 const email = 'ci-' + id + '@example.com';
 const password = randomBytes(24).toString('hex');
@@ -54,10 +75,13 @@ const user = await request('/api/auth/registro', {
 const token = await login(email, password);
 const profile = await request('/api/usuarios/me', { token });
 assert.equal(profile.id, user.id);
-const order = await request('/api/ordenes', {
-  method: 'POST', token, expected: [201, 202],
+const orderRequest = {
+  method: 'POST', token, expected: [201],
   body: { eventoId: event.id, cantidad: 1, claveSolicitud: id }
-});
+};
+const order = await request('/api/ordenes', orderRequest);
+const retry = await request('/api/ordenes', orderRequest);
+assert.equal(retry.id, order.id, 'Repetir la solicitud debe conservar el ID de la orden');
 let observed;
 for (let attempt = 0; attempt < 90; attempt++) {
   observed = await request('/api/ordenes/' + order.id, { token });
@@ -84,7 +108,10 @@ await request('/api/tickets/validaciones', { method: 'POST', token: staff, body:
 const evidence = { revision: REVISION, api: base.origin, inicio: new Date(start).toISOString(),
   fin: new Date().toISOString(), evento: event.id, orden: order.id, estado: observed.estado,
   ticket: matching[0].id, estadoTicket: entry.estado, aforoDisponible: disponibilidad.disponibles,
-  accesoInternoPublico: 404, segundoIngreso: 409 };
+  accesoInternoPublico: 404, segundoIngreso: 409,
+  crudEvento: { id: crud.id, creacion: 201, lectura: 200, actualizacion: 200,
+    capacidadPersistida: reloaded.capacidad, eliminacion: 204, lecturaTrasEliminar: 404 },
+  validacionCapacidad: 400, reintentoMismaOrden: retry.id };
 const json = JSON.stringify(evidence, null, 2) + '\n';
 if (process.env.EVIDENCE_FILE) await writeFile(process.env.EVIDENCE_FILE, json);
 process.stdout.write(json);

@@ -52,6 +52,7 @@ jobs:
           terraform -chdir=infra/aws validate
           for f in scripts/cloud/*.sh scripts/swarm.sh; do bash -n "$f"; done
           node --check scripts/cloud/smoke.mjs
+          node --check scripts/verification/carga.mjs
           bash scripts/swarm.sh local-secrets
           docker compose config --quiet
           REGISTRY=example.invalid IMAGE_TAG=test docker stack config -c deploy/swarm/stack.yml -c infra/aws/lambda-private.yml >/dev/null
@@ -74,12 +75,15 @@ jobs:
           docker compose up -d --wait --wait-timeout 480
           mkdir -p target
           ADMIN_PASSWORD="$(cat .secrets/eventpass_admin)" node scripts/cloud/smoke.mjs
+          ADMIN_PASSWORD="$(cat .secrets/eventpass_admin)" CLIENTS=4 DURATION_SECONDS=8 FASE=compose EVIDENCE_FILE=target/carga-compose.json node scripts/verification/carga.mjs
       - if: failure()
         run: docker compose ps -a
       - uses: actions/upload-artifact@v4
         with:
           name: compra-compose-${{ github.sha }}
-          path: target/compose-evidence.json
+          path: |
+            target/compose-evidence.json
+            target/carga-compose.json
           if-no-files-found: error
       - if: always()
         run: docker compose down -v
