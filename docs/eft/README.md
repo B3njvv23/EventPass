@@ -9,6 +9,8 @@ El encargo grupal representa el **20%** de la EFT. Incluye el código fuente y e
 
 La pauta indica copiar la imagen del diagrama y subir el video al AVA, y enviar copia al docente. Facilita también el acceso al código fuente. Cada integrante redacta sus justificaciones, conclusiones y reflexión individual. Declara el uso de IA en el informe y revisa el resultado frente a los requerimientos del equipo y las observaciones del docente. [Orientación de Duoc UC para citar IA](https://bibliotecas.duoc.cl/ia).
 
+En esta actualización se usó ChatGPT/Codex para preparar el diagrama y apoyar la actualización de scripts, pruebas y documentación. El equipo debe validar los cambios y completar la declaración en su informe.
+
 ## Cobertura de los indicadores
 
 | Indicadores | Ubicación o demostración |

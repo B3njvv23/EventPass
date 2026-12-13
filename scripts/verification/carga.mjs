@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const { API_URL, AUTH_TOKEN, ADMIN_EMAIL, ADMIN_PASSWORD, EVIDENCE_FILE, FASE = 'catalogo' } = process.env;
 const concurrency = Number(process.env.CLIENTS ?? 1);
 const duration = Number(process.env.DURATION_SECONDS ?? 15);
+const pause = Number(process.env.PAUSE_MS ?? 0);
 assert(API_URL, 'Configura API_URL');
 assert(Number.isInteger(concurrency) && concurrency >= 1 && concurrency <= 16, 'CLIENTS debe estar entre 1 y 16');
 assert(Number.isInteger(duration) && duration >= 2 && duration <= 90, 'DURATION_SECONDS debe estar entre 2 y 90');
+assert(Number.isInteger(pause) && pause >= 0 && pause <= 1000, 'PAUSE_MS debe estar entre 0 y 1000');
 const base = new URL(API_URL);
 assert(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(base.hostname)),
   'Usa el gateway local o el endpoint HTTPS del laboratorio');
@@ -51,6 +54,7 @@ async function worker() {
     }
     latencies.push(performance.now() - before);
     statusCounts[status] = (statusCounts[status] ?? 0) + 1;
+    if (pause > 0) await sleep(Math.min(pause, Math.max(0, deadline - performance.now())));
   }
 }
 
@@ -60,6 +64,7 @@ latencies.sort((a, b) => a - b);
 const successes = statusCounts['200'] ?? 0;
 const result = {
   fase: FASE, inicio, api: base.origin, ruta: path, concurrencia: concurrency,
+  pausaEntrePeticionesMs: pause,
   segundos: Number(elapsed.toFixed(2)), peticiones: latencies.length, respuestas: statusCounts,
   peticionesPorSegundo: Number((latencies.length / elapsed).toFixed(2)),
   latenciaP95Ms: Math.round(latencies[Math.ceil(latencies.length * .95) - 1]),

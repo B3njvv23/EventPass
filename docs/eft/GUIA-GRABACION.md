@@ -92,13 +92,14 @@ docker compose exec -T db-tickets sh -c $mysql sh "SELECT id, orden_id, estado F
    $env:AUTH_TOKEN = Read-Host 'JWT de un comprador de prueba' -MaskInput
    New-Item -ItemType Directory -Force target | Out-Null
    $env:CLIENTS = '1'
+   $env:PAUSE_MS = '200'
    $env:DURATION_SECONDS = '10'
    $env:FASE = 'base-swarm'
    $env:EVIDENCE_FILE = 'target/carga-base-swarm.json'
    node scripts/verification/carga.mjs
    ```
 
-4. En la misma terminal inicia la carga alta. Durante los 45 segundos vuelve a la sesión del manager, ejecuta `sudo docker service scale eventpass_eventos=2` y observa las tareas con `sudo docker service ps eventpass_eventos`. Después devuelve el servicio a su número inicial con `sudo docker service scale eventpass_eventos=1` si empezó en 1. Captura el resultado JSON de la segunda terminal y compáralo con la carga base. Usa [la guía de Swarm](../DOCKER_SWARM.md#escalado-y-recuperación) para observar peticiones durante todos los cambios.
+4. En la misma terminal inicia la carga alta. La pausa de 200 ms por cliente reduce la probabilidad de alcanzar el límite de 50 peticiones por segundo de API Gateway. Durante los 45 segundos vuelve a la sesión del manager, ejecuta `sudo docker service scale eventpass_eventos=2` y observa las tareas con `sudo docker service ps eventpass_eventos`. Después devuelve el servicio a su número inicial con `sudo docker service scale eventpass_eventos=1` si empezó en 1. Captura el resultado JSON de la segunda terminal y compáralo con la carga base. Usa [la guía de Swarm](../DOCKER_SWARM.md#escalado-y-recuperación) para observar peticiones durante todos los cambios.
 
    ```powershell
    $env:CLIENTS = '6'

@@ -9,6 +9,6 @@ Las verificaciones locales se realizaron el 12 de diciembre de 2026 (hora de San
 | Compose y MySQL | El ciclo CRUD devolvió `201 → 200 → 200 → 204 → 404`. El GET posterior al cambio conservó cuatro cupos. El envío de una capacidad inválida devolvió `400`. La orden 5 se confirmó, el reintento conservó el ID y el segundo uso del ticket devolvió `409`. [Respuesta de la prueba](evidencias/mysql-http.json). |
 | Persistencia en MySQL | SQL confirmó la orden 5 `CONFIRMADA`, el ticket 9 `USADO` y cero filas para el evento de CRUD eliminado. [Consulta registrada](evidencias/mysql-sql.json). |
 | Carga local por el gateway | 59 respuestas `200` con 1 cliente y 1455 respuestas `200` con 6 clientes. Cero errores en las dos ejecuciones. [Carga base](evidencias/carga-base.json) y [carga concurrente](evidencias/carga-concurrente.json). |
-| AWS Academy | Sesión temporal autenticada con STS. La verificación del despliegue, Swarm en EC2 y el flujo SQS/Lambda requiere los resultados del laboratorio. |
+| AWS Academy y Terraform | Sesión temporal autenticada con STS. El formato y la configuración de Terraform se validaron. El plan real de `us-east-1` registró 64 altas, sin cambios ni destrucciones. |
 
 Las mediciones de carga corresponden a Compose en un equipo. Para acreditar el efecto de cambiar réplicas, durante la grabación realiza la prueba contra Swarm en el laboratorio. [Procedimiento](GUIA-GRABACION.md#grabación-de-aws-y-escalado).
