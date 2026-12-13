@@ -72,8 +72,14 @@ case "$1" in
     export REGISTRY IMAGE_TAG ADMIN_EMAIL SQS_QUEUE_URL
     REGISTRY=$(field registry); IMAGE_TAG=$(field revision)
     ADMIN_EMAIL=$(field admin_email); SQS_QUEUE_URL=$(field queue_url)
-    count=$(docker node ls --filter status=ready -q | wc -l)
-    (( count >= 2 )) || { echo 'Se necesitan dos nodos Ready'; exit 1; }
+    nodes=$(docker node ls --format '{{.Status}} {{.Availability}} {{.ManagerStatus}}')
+    if ! awk '$1 == "Ready" && $2 == "Active" {
+      if (NF == 2) workers++
+      else if ($3 == "Leader" || $3 == "Reachable") managers++
+    } END { exit !(managers && workers) }' <<< "$nodes"; then
+      echo 'Se necesita un manager y un worker Ready y Active'
+      exit 1
+    fi
     aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
     credentials=$(aws secretsmanager get-secret-value --secret-id "$(field secret_id)" --query SecretString --output text)
     for key in jwt internal admin db_{usuarios,eventos,ordenes,tickets} root_{usuarios,eventos,ordenes,tickets}; do
