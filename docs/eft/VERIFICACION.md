@@ -1,0 +1,14 @@
+# Evidencia de EventPass · EFT
+
+Las verificaciones locales se realizaron el 12 de diciembre de 2026 (hora de Santiago) en `feature/eft`.
+
+| Verificación | Resultado observado |
+|---|---|
+| Maven, JDK 21 | Cinco módulos empaquetados. 9 pruebas pasaron sin fallos ni errores. |
+| HTTP con cuatro JAR y H2 | 39 comprobaciones. Incluye CRUD, relectura tras un `PUT`, eliminación `204` y consulta posterior `404`, permisos, concurrencia y compra. [Informe](evidencias/HTTP-JAR.md). |
+| Compose y MySQL | El ciclo CRUD devolvió `201 → 200 → 200 → 204 → 404`. El GET posterior al cambio conservó cuatro cupos. El envío de una capacidad inválida devolvió `400`. La orden 5 se confirmó, el reintento conservó el ID y el segundo uso del ticket devolvió `409`. [Respuesta de la prueba](evidencias/mysql-http.json). |
+| Persistencia en MySQL | SQL confirmó la orden 5 `CONFIRMADA`, el ticket 9 `USADO` y cero filas para el evento de CRUD eliminado. [Consulta registrada](evidencias/mysql-sql.json). |
+| Carga local por el gateway | 59 respuestas `200` con 1 cliente y 1455 respuestas `200` con 6 clientes. Cero errores en las dos ejecuciones. [Carga base](evidencias/carga-base.json) y [carga concurrente](evidencias/carga-concurrente.json). |
+| AWS Academy | Sesión temporal autenticada con STS. La verificación del despliegue, Swarm en EC2 y el flujo SQS/Lambda requiere los resultados del laboratorio. |
+
+Las mediciones de carga corresponden a Compose en un equipo. Para acreditar el efecto de cambiar réplicas, durante la grabación realiza la prueba contra Swarm en el laboratorio. [Procedimiento](GUIA-GRABACION.md#grabación-de-aws-y-escalado).

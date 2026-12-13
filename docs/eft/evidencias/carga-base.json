@@ -1,0 +1,15 @@
+{
+  "fase": "local-base",
+  "inicio": "2026-12-13T01:55:20.397Z",
+  "api": "http://127.0.0.1:18080",
+  "ruta": "/api/eventos?page=0&size=5",
+  "concurrencia": 1,
+  "segundos": 6.06,
+  "peticiones": 59,
+  "respuestas": {
+    "200": 59
+  },
+  "peticionesPorSegundo": 9.74,
+  "latenciaP95Ms": 128,
+  "errores": 0
+}

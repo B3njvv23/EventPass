@@ -1,0 +1,15 @@
+{
+  "fase": "local-concurrente",
+  "inicio": "2026-12-13T01:55:26.990Z",
+  "api": "http://127.0.0.1:18080",
+  "ruta": "/api/eventos?page=0&size=5",
+  "concurrencia": 6,
+  "segundos": 10.02,
+  "peticiones": 1455,
+  "respuestas": {
+    "200": 1455
+  },
+  "peticionesPorSegundo": 145.14,
+  "latenciaP95Ms": 92,
+  "errores": 0
+}

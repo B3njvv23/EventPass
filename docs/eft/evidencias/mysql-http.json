@@ -1,0 +1,25 @@
+{
+  "revision": "17b3726+eft-local",
+  "api": "http://127.0.0.1:18080",
+  "inicio": "2026-12-13T01:53:11.093Z",
+  "fin": "2026-12-13T01:54:02.844Z",
+  "evento": 6,
+  "orden": 5,
+  "estado": "CONFIRMADA",
+  "ticket": 9,
+  "estadoTicket": "USADO",
+  "aforoDisponible": 1,
+  "accesoInternoPublico": 404,
+  "segundoIngreso": 409,
+  "crudEvento": {
+    "id": 5,
+    "creacion": 201,
+    "lectura": 200,
+    "actualizacion": 200,
+    "capacidadPersistida": 4,
+    "eliminacion": 204,
+    "lecturaTrasEliminar": 404
+  },
+  "validacionCapacidad": 400,
+  "reintentoMismaOrden": 5
+}

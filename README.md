@@ -1,4 +1,6 @@
-# EventPass · Parcial 3
+# EventPass
+
+La preparación de la [Evaluación Final Transversal](docs/eft/README.md) incluye el diagrama editable, su imagen para entregar y los pasos para grabar la demostración.
 
 EventPass implementa la preventa de entradas, la reserva de aforo y el control de acceso a eventos. La entrega contiene cuatro microservicios Java 21 con Spring Boot, cuatro bases MySQL y una función AWS Lambda en Java. La [matriz de la pauta](docs/RUBRICA.md) separa los archivos que se entregan de las demostraciones que deben grabarse.
 

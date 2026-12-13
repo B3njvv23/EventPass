@@ -1,0 +1,14 @@
+{
+  "Orden": [
+    "id\testado\tcantidad\ttotal",
+    "5\tCONFIRMADA\t1\t1000.00"
+  ],
+  "Ticket": [
+    "id\torden_id\testado",
+    "9\t5\tUSADO"
+  ],
+  "EventoCrudEliminado": [
+    "filas_desde_sql",
+    "0"
+  ]
+}
