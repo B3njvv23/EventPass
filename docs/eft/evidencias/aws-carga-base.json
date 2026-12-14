@@ -1,0 +1,16 @@
+{
+  "fase": "base-swarm",
+  "inicio": "2026-12-14T12:51:41.848Z",
+  "api": "https://rpjl44ggef.execute-api.us-east-1.amazonaws.com",
+  "ruta": "/api/eventos?page=0&size=5",
+  "concurrencia": 1,
+  "pausaEntrePeticionesMs": 200,
+  "segundos": 10.21,
+  "peticiones": 24,
+  "respuestas": {
+    "200": 24
+  },
+  "peticionesPorSegundo": 2.35,
+  "latenciaP95Ms": 298,
+  "errores": 0
+}

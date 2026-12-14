@@ -1,0 +1,16 @@
+{
+  "fase": "durante-escalado-swarm",
+  "inicio": "2026-12-14T12:51:53.111Z",
+  "api": "https://rpjl44ggef.execute-api.us-east-1.amazonaws.com",
+  "ruta": "/api/eventos?page=0&size=5",
+  "concurrencia": 6,
+  "pausaEntrePeticionesMs": 200,
+  "segundos": 55.03,
+  "peticiones": 879,
+  "respuestas": {
+    "200": 879
+  },
+  "peticionesPorSegundo": 15.97,
+  "latenciaP95Ms": 200,
+  "errores": 0
+}

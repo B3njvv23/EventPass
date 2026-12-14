@@ -83,7 +83,7 @@ docker compose exec -T db-tickets sh -c $mysql sh "SELECT id, orden_id, estado F
 
 ## Grabación de AWS y escalado
 
-1. Usa la [guía de AWS](../CLOUD.md) para configurar el Learner Lab y el entorno `aws-lab` de GitHub. Abre Actions y conserva el enlace de la ejecución que muestre el despliegue exitoso. En el resumen, identifica el endpoint HTTPS y prueba `/healthz`.
+1. Abre el Learner Lab y comprueba que las dos EC2 estén en ejecución. Cuando reanudes una sesión, revisa en Lambda que el disparador de SQS de `eventpass-ep3-procesador` figure habilitado. Si el mismo disparador aparece deshabilitado, habilítalo y espera a que quede activo antes de probar una compra. Usa la [guía de AWS](../CLOUD.md) para configurar el entorno `aws-lab` de GitHub. Abre Actions y conserva el enlace de la ejecución que muestre el despliegue exitoso. En el resumen, identifica el endpoint HTTPS y prueba `/healthz`.
 2. Abre una sesión de Systems Manager al **manager** de Swarm y ejecuta `sudo docker node ls`, `sudo docker stack services eventpass` y `sudo docker service ps eventpass_eventos`. Anota el número inicial de réplicas. En el laboratorio recién desplegado suele ser 1.
 3. En una segunda terminal PowerShell carga el JWT del comprador en memoria y ejecuta la carga base. Usa tu endpoint público en `$env:API_URL`.
 

@@ -1,0 +1,18 @@
+{
+  "region": "us-east-1",
+  "funcion": "eventpass-ep3-procesador",
+  "cola": "eventpass-ep3-compras",
+  "estadoDisparador": "Enabled",
+  "lote": 1,
+  "fallosParciales": [
+    "ReportBatchItemFailures"
+  ],
+  "orden": 1,
+  "eventos": [
+    {
+      "time": 1797252647891,
+      "message": "ordenProcesada=1 mensajeSqs=1c877856-9265-4563-a955-4677a1dc03a7\n"
+    }
+  ],
+  "mensajesEnColaDeErrores": "0"
+}

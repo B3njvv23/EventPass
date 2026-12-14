@@ -1,0 +1,25 @@
+{
+  "revision": "17c29b6bcc3eba74d8bf811e468e715027e2beff",
+  "api": "https://rpjl44ggef.execute-api.us-east-1.amazonaws.com",
+  "inicio": "2026-12-14T12:47:32.740Z",
+  "fin": "2026-12-14T12:50:52.471Z",
+  "evento": 2,
+  "orden": 1,
+  "estado": "CONFIRMADA",
+  "ticket": 1,
+  "estadoTicket": "USADO",
+  "aforoDisponible": 1,
+  "accesoInternoPublico": 404,
+  "segundoIngreso": 409,
+  "crudEvento": {
+    "id": 1,
+    "creacion": 201,
+    "lectura": 200,
+    "actualizacion": 200,
+    "capacidadPersistida": 4,
+    "eliminacion": 204,
+    "lecturaTrasEliminar": 404
+  },
+  "validacionCapacidad": 400,
+  "reintentoMismaOrden": 1
+}

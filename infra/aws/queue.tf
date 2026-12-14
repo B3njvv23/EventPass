@@ -43,6 +43,7 @@ resource "aws_lambda_function" "processor" {
 resource "aws_lambda_event_source_mapping" "orders" {
   event_source_arn        = aws_sqs_queue.orders.arn
   function_name           = aws_lambda_function.processor.arn
+  enabled                 = true
   batch_size              = 1
   function_response_types = ["ReportBatchItemFailures"]
 }

@@ -24,20 +24,23 @@ async function request(path, { method = 'GET', token, body, expected = [200] } =
 const start = Date.now();
 const id = randomUUID();
 let ready = false;
+let readinessError;
 for (let attempt = 0; attempt < 60; attempt++) {
   try {
     await request('/healthz');
-    await request('/api/eventos', { expected: [401, 403] });
+    for (const route of ['/api/usuarios/me', '/api/eventos', '/api/ordenes', '/api/tickets']) {
+      await request(route, { expected: [401, 403] });
+    }
     ready = true;
     break;
-  } catch {
+  } catch (error) {
+    readinessError = error;
     await sleep(5000);
   }
 }
-assert(ready, 'El gateway o la API de eventos no respondió a tiempo');
+assert(ready, `El gateway y las cuatro APIs no estuvieron disponibles a tiempo: ${readinessError?.message ?? ''}`);
 await request('/internal/ordenes/1/procesar', { method: 'POST', expected: [404] });
 await request('/actuator/health', { expected: [404] });
-await request('/api/ordenes', { expected: [401, 403] });
 const login = async (email, password) =>
   (await request('/api/auth/login', { method: 'POST', body: { email, password } })).accessToken;
 const staff = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
