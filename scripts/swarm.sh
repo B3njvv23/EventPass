@@ -114,14 +114,14 @@ case "${1:-}" in
         manifests=(-c deploy/swarm/stack.yml)
         if [[ -n "${SWARM_OVERRIDE:-}" ]]; then manifests+=(-c "$SWARM_OVERRIDE"); fi
         docker stack config "${manifests[@]}" >/dev/null
-        docker stack deploy --detach=true --with-registry-auth "${manifests[@]}" "$stack"
+        docker stack deploy --with-registry-auth "${manifests[@]}" "$stack"
         wait_for_services
         ;;
     scale)
         require_manager
         case "${2:-}" in usuarios|eventos|ordenes|tickets|gateway) ;; *) die "Servicio escalable: usuarios, eventos, ordenes, tickets o gateway." ;; esac
         [[ "${3:-}" =~ ^[1-9][0-9]*$ ]] || die "Proporciona un número entero positivo de réplicas."
-        docker service scale --detach=true "${stack}_$2=$3"
+        docker service scale "${stack}_$2=$3"
         wait_for_services
         ;;
     smoke)
