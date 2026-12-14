@@ -10,6 +10,25 @@ trap 'rm -rf "$temp"' EXIT
 tf() { terraform -chdir=infra/aws output -raw "$1"; }
 manager=$(tf manager_id)
 worker=$(tf worker_id)
+
+# Learner Lab puede detener las EC2 entre sesiones. Reanuda solo las del stack.
+nodes=("$manager" "$worker")
+states=$(aws ec2 describe-instances --instance-ids "${nodes[@]}" \
+  --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output text)
+for node in "${nodes[@]}"; do
+  state=$(awk -v id="$node" '$1 == id {print $2}' <<< "$states")
+  case "$state" in
+    stopping)
+      aws ec2 wait instance-stopped --instance-ids "$node"
+      aws ec2 start-instances --instance-ids "$node" >/dev/null
+      ;;
+    stopped) aws ec2 start-instances --instance-ids "$node" >/dev/null ;;
+    running|pending) ;;
+    *) echo "Estado de la instancia $node: ${state:-desconocido}" >&2; exit 1 ;;
+  esac
+done
+aws ec2 wait instance-running --instance-ids "${nodes[@]}"
+
 jq -n --arg region "$AWS_REGION" --arg revision "$REVISION" --arg registry "$(tf registry)" \
   --arg admin_email "${ADMIN_EMAIL:-admin@eventpass.local}" --arg queue_url "$(tf queue_url)" \
   --arg secret_id "$(tf secret_id)" --arg manager_ip "$(tf manager_ip)" --arg volume_id "$(tf volume_id)" \
