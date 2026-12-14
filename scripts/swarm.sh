@@ -121,7 +121,11 @@ case "${1:-}" in
         require_manager
         case "${2:-}" in usuarios|eventos|ordenes|tickets|gateway) ;; *) die "Servicio escalable: usuarios, eventos, ordenes, tickets o gateway." ;; esac
         [[ "${3:-}" =~ ^[1-9][0-9]*$ ]] || die "Proporciona un número entero positivo de réplicas."
-        docker service scale "${stack}_$2=$3"
+        scale_args=()
+        if [[ "$(docker service scale --help)" == *--detach* ]]; then
+            scale_args+=(--detach=true)
+        fi
+        docker service scale "${scale_args[@]}" "${stack}_$2=$3"
         wait_for_services
         ;;
     smoke)
